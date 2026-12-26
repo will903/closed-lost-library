@@ -1,0 +1,16 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Data exports never go in git
+*.csv
+*.xlsx
+exports/
+!**/fixtures/*.csv
+
+# Tools
+node_modules/
+.next/
+.DS_Store
+.claude/settings.local.json
