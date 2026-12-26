@@ -1,3 +1,4 @@
+import { demoOwner } from "../lib/fixture";
 import Link from "next/link";
 import type { Settings } from "../lib/store";
 type Props = {
@@ -27,8 +28,8 @@ export default function Setup({
               <h1>Review access</h1>
               <p>
                 Simulated HubSpot authorization for{" "}
-                <strong>sam.ortega@example.com</strong>. Only fictional records
-                will be used.
+                <strong>{demoOwner.email}</strong>. Only fictional records will
+                be used.
               </p>
               <div className="facts">
                 <div>
@@ -165,7 +166,8 @@ export default function Setup({
           <summary>Disconnect and delete local data</summary>
           <p>
             This removes the connection, settings, deals, account statuses,
-            tags, next-step dates, notes and saved filters from this computer.
+            tags, next-step dates, notes, saved filters, reviewed drafts, Clay
+            research and uploaded briefs from this computer.
           </p>
           <button className="action" name="action" value="clear">
             Delete local data

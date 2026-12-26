@@ -30,13 +30,15 @@ Stop the server with Ctrl+C. To return, run `npm run dev` from the same `web` fo
 - Open **Harbor Lane Coffee**. Compare the June buyer clarification with the CRM loss note. Switch opportunities to see the October and April evaluations. Searching for **Priya Raman** finds April.
 - Open **Juniper & Vale** to see a completed search with no matching meetings. **Lantern Health Partners** shows unchecked history.
 - Use **Organize account** to set a status, tags and next-step date across a company. **Add a note** saves your interpretation for one opportunity. **Filters** stays active until cleared.
+- **Import Clay research** accepts fictional CSVs up to 1 MB and 200 rows. Choose the company and research columns, check matches and confirm. Each import adds rows across the matched account’s opportunities. Research stays local through reloads and sync.
+- **Deal brief → Upload brief** accepts fictional UTF-8 HTML or plain text up to 250 KB. Review the cleaned preview before attaching it. One attachment per opportunity survives sync. Replace or remove it in the same section. Only the filename, upload time and cleaned content are kept. Scripts, images, styles and unsupported links are removed. Uploaded text is searchable and excluded from AI drafts.
 - **Sync library** replaces the simulated CRM snapshots. Local organization, notes and reviewed drafts survive. **Refresh deal** and **Refresh selected deals** simulate separate evidence checks. Those checks and review flags reset on reload.
 
 ## Local data and reset
 
 The server listens on the loopback interface. Use it on a trusted computer only. It has no separate user login and is unsuitable for public hosting. Anyone with access to the local app or its files may read the demo data.
 
-SQLite stores the library in `web/.local/library.sqlite`. Keep that directory private and out of version control. **Settings → Disconnect and delete local data → Delete local data** removes the connection, synced records, notes, organization, filters and drafts. This cannot be undone. Sign in again to start over.
+SQLite stores the library in `web/.local/library.sqlite`. Keep that directory private and out of version control. **Settings → Disconnect and delete local data → Delete local data** removes the connection, synced records, notes, organization, filters, Clay research, uploaded briefs and drafts. This cannot be undone. Sign in again to start over.
 
 ## Optional drafting
 
@@ -62,3 +64,11 @@ npm start
 ```
 
 The last command serves the production build locally. Stop it with Ctrl+C.
+
+## Offline end-to-end check
+
+With Google Chrome installed and the production build complete, run `npm run verify:offline` from `web`. Chrome is only required for this automated check. The command starts a temporary loopback server on an available port with an isolated SQLite database and fresh browser profiles. It blocks external page requests, disables live drafting and checks the fictional workflow at 1360 and 390 pixels. The temporary server and database are removed when the run finishes.
+
+Use `npm run verify:offline -- --capture` to keep screenshots in a new temporary folder. The printed path identifies the folder. Neither command connects to a HubSpot account or verifies live permissions.
+
+The demo checks the search total against eligible results before saving a new snapshot. If the source reports inconsistent totals, an invalid cursor or more than 10,000 matches, sync stops and the previous snapshot stays available.

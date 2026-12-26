@@ -1,4 +1,7 @@
 "use client";
+import type { Attachments } from "../lib/brief";
+import ClayImport from "./ClayImport";
+import { type ResearchMap } from "../lib/clay";
 import { DraftScope } from "./Drafting";
 import type { StoredDraft } from "../lib/drafts";
 import Organizer from "./Organizer";
@@ -28,6 +31,8 @@ export default function Library({
   id,
   email,
   initial,
+  initialBriefs,
+  initialResearch,
   saved,
   configured,
 }: {
@@ -35,9 +40,13 @@ export default function Library({
   id?: string;
   email: string;
   initial: Organization;
+  initialBriefs: Attachments;
+  initialResearch: ResearchMap;
   saved: Record<string, StoredDraft | undefined>;
   configured: boolean;
 }) {
+  const [briefs, setBriefs] = useState<Attachments>(initialBriefs);
+  const [research, setResearch] = useState<ResearchMap>(initialResearch);
   const router = useRouter();
   const [drafts, setDrafts] = useState(saved),
     [enabled, toggle] = useState(false);
@@ -76,6 +85,10 @@ export default function Library({
           (d) =>
             matchDeals([[d]], term).length ||
             [
+              briefs[d.id]?.name ?? "",
+              ...(briefs[d.id]?.blocks.map((b) =>
+                b.runs.map((r) => r.text).join(""),
+              ) ?? []),
               ...(org.plans[d.company]?.tags ?? []),
               ...(org.notes[d.id]?.map((n) => n.text) ?? []),
             ].some((t) => t.toLowerCase().includes(term.trim().toLowerCase())),
@@ -338,6 +351,19 @@ export default function Library({
               </div>
               {!!accounts.length && (
                 <div id="batch">
+                  <ClayImport
+                    accounts={groups.map((g) => g[0])}
+                    save={async (rows) => {
+                      const response = await fetch("/clay", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email, rows }),
+                      });
+                      if (!response.ok) throw Error();
+                      setResearch(await response.json());
+                      say("Clay research imported · " + rows.length + " rows");
+                    }}
+                  />
                   <button
                     className="inline"
                     disabled={busy}
@@ -371,6 +397,32 @@ export default function Library({
               position={groups.indexOf(group) + 1}
               total={groups.length}
               state={session(current.id)}
+              upload={{
+                attachment: briefs[current.id],
+                change: async (file) => {
+                  const response = await fetch("/brief", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      email,
+                      deal: current.id,
+                      action: file ? "attach" : "remove",
+                      previous: briefs[current.id]?.uploaded ?? null,
+                      name: file?.brief.name,
+                      raw: file?.raw,
+                    }),
+                  });
+                  if (!response.ok) throw Error();
+                  const value = (await response.json()) ?? undefined;
+                  setBriefs((old) => ({ ...old, [current.id]: value }));
+                  say(
+                    value
+                      ? "Brief attached to opportunity"
+                      : "Uploaded brief removed",
+                  );
+                },
+              }}
+              research={research[current.company]}
               plan={data.plans[current.company]}
               organize={() => {
                 setError("");

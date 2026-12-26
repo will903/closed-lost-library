@@ -35,6 +35,8 @@ export function openStore(file = ".local/library.sqlite") {
   const db = new DatabaseSync(file);
   db.exec(`PRAGMA busy_timeout=5000; PRAGMA secure_delete=ON;
  CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY, data TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS deal_briefs(user TEXT NOT NULL,deal TEXT NOT NULL,uploaded TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(user,deal));
+ CREATE TABLE IF NOT EXISTS clay_research(user TEXT NOT NULL,company TEXT NOT NULL,data TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS reviewed_drafts(user TEXT,deal TEXT,data TEXT NOT NULL,PRIMARY KEY(user,deal));
  CREATE TABLE IF NOT EXISTS account_plans(user TEXT,company TEXT,data TEXT NOT NULL,PRIMARY KEY(user,company));
  CREATE TABLE IF NOT EXISTS opportunity_notes(user TEXT,deal TEXT,body TEXT NOT NULL,created TEXT NOT NULL);
@@ -150,9 +152,79 @@ export function openStore(file = ".local/library.sqlite") {
         id,
       );
     },
+    briefs(user: string, eligible: Set<string>) {
+      const result: import("./brief").Attachments = {};
+      for (const row of db
+        .prepare("SELECT deal,data FROM deal_briefs WHERE user=?")
+        .iterate(user)) {
+        const key = String(row.deal);
+        if (eligible.has(key)) result[key] = JSON.parse(String(row.data));
+      }
+      return result;
+    },
+    // A stale tab must never replace or remove a newer attachment.
+    updateBrief(
+      user: string,
+      deal: string,
+      previous: string | null,
+      value: import("./brief").Attachment | null,
+    ) {
+      if (!value)
+        return (
+          typeof previous === "string" &&
+          db
+            .prepare(
+              "DELETE FROM deal_briefs WHERE user=? AND deal=? AND uploaded=?",
+            )
+            .run(user, deal, previous).changes === 1
+        );
+      if (previous === null)
+        return (
+          db
+            .prepare(
+              "INSERT INTO deal_briefs VALUES(?,?,?,?) ON CONFLICT(user,deal) DO NOTHING",
+            )
+            .run(user, deal, value.uploaded, JSON.stringify(value)).changes ===
+          1
+        );
+      return (
+        typeof previous === "string" &&
+        db
+          .prepare(
+            "UPDATE deal_briefs SET uploaded=?,data=? WHERE user=? AND deal=? AND uploaded=?",
+          )
+          .run(value.uploaded, JSON.stringify(value), user, deal, previous)
+          .changes === 1
+      );
+    },
+    research(user: string, eligible: Set<string>) {
+      const result: import("./clay").ResearchMap = {};
+      for (const row of db
+        .prepare(
+          "SELECT company,data FROM clay_research WHERE user=? ORDER BY rowid DESC",
+        )
+        .all(user)) {
+        const key = String(row.company);
+        if (eligible.has(key))
+          (result[key] ??= []).push(JSON.parse(String(row.data)));
+      }
+      return result;
+    },
+    saveResearch(user: string, items: import("./clay").Research[]) {
+      const insert = db.prepare("INSERT INTO clay_research VALUES(?,?,?)");
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        for (const item of items)
+          insert.run(user, item.company, JSON.stringify(item));
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
+    },
     clear() {
       db.exec(
-        "BEGIN IMMEDIATE; DELETE FROM reviewed_drafts; DELETE FROM account_plans; DELETE FROM opportunity_notes; DELETE FROM library_filters; DELETE FROM deals; DELETE FROM settings; COMMIT; VACUUM",
+        "BEGIN IMMEDIATE; DELETE FROM deal_briefs; DELETE FROM clay_research; DELETE FROM reviewed_drafts; DELETE FROM account_plans; DELETE FROM opportunity_notes; DELETE FROM library_filters; DELETE FROM deals; DELETE FROM settings; COMMIT; VACUUM",
       );
     },
   };

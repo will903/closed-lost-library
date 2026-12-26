@@ -1,3 +1,4 @@
+import { localOrigin } from "../../lib/localOrigin";
 import { attachActivity } from "../../lib/activity";
 import { NextRequest, NextResponse } from "next/server";
 import { openStore } from "../../lib/store";
@@ -11,23 +12,25 @@ import {
 } from "../../lib/fixture";
 import { sync } from "../../lib/sync";
 export async function POST(req: NextRequest) {
-  const origin = req.headers.get("origin");
-  if (
-    !origin ||
-    new URL(origin).host !== req.headers.get("host") ||
-    !["localhost", "127.0.0.1"].includes(new URL(origin).hostname)
-  )
-    return new Response(null, { status: 403 });
-  const redirect = (path: string) =>
-    NextResponse.redirect(new URL(path, origin), 303);
-  const data = await req.formData();
+  const origin = localOrigin(req);
+  if (!origin) return new Response(null, { status: 403 });
+  const redirect = (path: string) => {
+    const response = NextResponse.redirect(new URL(path, origin), 303);
+    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+  };
+  const data = await req.formData().catch(() => null);
+  if (!data) return new Response(null, { status: 400 });
   const action = data.get("action");
   const db = openStore();
   try {
     const session = db.read();
     if (action === "clear") {
       db.clear();
-      return redirect("/");
+      const response = redirect("/");
+      response.cookies.delete("flow");
+      return response;
     }
     if (action === "start" && !session.grant) {
       const state = begin(session);
@@ -48,7 +51,9 @@ export async function POST(req: NextRequest) {
       if (action === "deny") {
         delete session.pending;
         db.save(session);
-        return redirect("/?error=denied");
+        const response = redirect("/?error=denied");
+        response.cookies.delete("flow");
+        return response;
       }
       const code = authorize(session, state, cookie);
       db.save(session);

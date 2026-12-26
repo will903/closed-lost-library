@@ -1,3 +1,4 @@
+import BriefUpload, { type BriefControls } from "./BriefUpload";
 import { DraftButton, DraftText } from "./Drafting";
 import type { Plan } from "../lib/organization";
 import {
@@ -31,6 +32,8 @@ import { Notes, type Controls } from "./ReviewDialog";
 export default function AccountDetail({
   d,
   choices,
+  upload,
+  research,
   plan,
   organize,
   position,
@@ -44,6 +47,8 @@ export default function AccountDetail({
   refresh,
 }: Controls & {
   choices: Synced[];
+  upload?: BriefControls;
+  research?: import("../lib/clay").Research[];
   plan?: Plan;
   organize?: () => void;
   position: number;
@@ -176,6 +181,7 @@ export default function AccountDetail({
               (s.calls.length === 1 ? "" : "s")}{" "}
           · {people.length} contact{people.length === 1 ? "" : "s"} ·{" "}
           {brief ? 3 : 0} brief sections
+          {upload?.attachment && " · 1 attachment"}
         </p>
         <div className="actions">
           <button className="action primary" disabled>
@@ -206,6 +212,22 @@ export default function AccountDetail({
             {plan?.tags.length ? <span>{plan.tags.join(" · ")}</span> : null}
           </div>
         )}
+        {research?.length ? (
+          <details className="clay-row">
+            <summary>Clay research · {research.length}</summary>
+            {research.map((r, i) => (
+              <article key={i}>
+                <strong>{r.field}</strong>
+                <p>{r.text}</p>
+                <small>
+                  {r.source} · Imported{" "}
+                  {new Date(r.imported).toLocaleDateString("en-US")} · Account
+                  research
+                </small>
+              </article>
+            ))}
+          </details>
+        ) : null}
       </div>
       <div className="page-tools">
         <button className="action" onClick={() => show("sources")}>
@@ -318,16 +340,20 @@ export default function AccountDetail({
       )}
       {card(
         2,
-        brief ? "3 sections · " + month(d) + " evaluation" : "0 sections",
-        brief ? (
-          <SampleBrief d={d} compare={() => show("compare")} />
-        ) : (
-          <p>
-            {unchecked
-              ? "Deal history · " + gong.status
-              : "No separate brief is available for this evaluation."}
-          </p>
-        ),
+        (brief ? "3 sections · " + month(d) + " evaluation" : "0 sections") +
+          (upload?.attachment ? " · 1 attachment" : ""),
+        <>
+          {upload && <BriefUpload deal={d} {...upload} />}
+          {brief ? (
+            <SampleBrief d={d} compare={() => show("compare")} />
+          ) : (
+            <p>
+              {unchecked
+                ? "Deal history · " + gong.status
+                : "No historical summary is available for this evaluation."}
+            </p>
+          )}
+        </>,
         "canvas-section",
       )}
       {card(

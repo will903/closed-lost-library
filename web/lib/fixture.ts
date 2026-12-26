@@ -1,5 +1,11 @@
 import { accounts } from "./opportunities";
 import type { Source } from "./sync";
+export const demoOwner = {
+  id: "42",
+  name: "Sam Ortega",
+  email: "sam.ortega@example.com",
+  archived: false,
+};
 export const reasons = {
   closed_lost_reason: "Closed lost reason",
   loss_category: "Loss category",
@@ -27,7 +33,7 @@ export function fictionalCRM(token: string): Source {
       closedate: new Date(a.date + " UTC").toISOString().slice(0, 10),
       amount: a.amount == null ? "" : String(a.amount),
       deal_currency_code: "USD",
-      hubspot_owner_id: i === accounts.length ? "other" : "42",
+      hubspot_owner_id: i === accounts.length ? "other" : demoOwner.id,
       pipeline: "sales",
       dealstage: i > accounts.length ? "won" : "lost",
       category: a.category,
@@ -36,14 +42,7 @@ export function fictionalCRM(token: string): Source {
     },
   }));
   return {
-    owners: [
-      {
-        id: "42",
-        name: "Sam Ortega",
-        email: "sam.ortega@example.com",
-        archived: false,
-      },
-    ],
+    owners: [{ ...demoOwner }],
     pipelines: [
       {
         id: "sales",
@@ -63,6 +62,7 @@ export function fictionalCRM(token: string): Source {
       const start = Number(after ?? 0),
         end = start + Math.min(3, limit);
       return {
+        total: matching.length,
         results: matching.slice(start, end),
         paging:
           end < matching.length ? { next: { after: String(end) } } : undefined,

@@ -1,3 +1,4 @@
+import { demoOwner } from "../../../lib/fixture";
 import { NextRequest, NextResponse } from "next/server";
 import { openStore } from "../../../lib/store";
 import { exchange } from "../../../lib/oauth";
@@ -12,6 +13,7 @@ export function GET(req: NextRequest) {
       searchParams.get("state") ?? "",
       searchParams.get("code") ?? "",
       req.cookies.get("flow")?.value,
+      demoOwner.email,
     );
     db.save(session);
     path = "/?setup=1";

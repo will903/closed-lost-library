@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { evidence } from "../lib/drafts";
 import { blankFilters } from "../lib/organization";
 import { openStore } from "../lib/store";
@@ -8,7 +9,7 @@ import {
   roles,
   samples,
 } from "../lib/fixture";
-import { scopes } from "../lib/oauth";
+import { pendingFlow, scopes } from "../lib/oauth";
 
 import Library from "./Library";
 import Masthead from "./Masthead";
@@ -30,6 +31,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       grant ? db.draft(grant.email, row.id) : undefined,
     ]),
   );
+  const research =
+    grant && settings
+      ? db.research(grant.email, new Set(eligibleCompanies(rows).values()))
+      : {};
+  const briefs =
+    grant && settings
+      ? db.briefs(grant.email, new Set(rows.map((row) => row.id)))
+      : {};
   db.close();
   const stamp = synced
     ? new Date(synced).toLocaleString("en-US", {
@@ -89,7 +98,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     .sort((a, b) => Number(a.id) - Number(b.id));
   const id = deals.find((d) => d.id === q.deal)?.id;
   const consent =
-    pending && pending.state === q.consent ? pending.state : undefined;
+    !pending?.code && typeof q.consent === "string"
+      ? pendingFlow(
+          { pending },
+          q.consent,
+          (await cookies()).get("flow")?.value,
+        )?.state
+      : undefined;
   const library = grant && settings && !q.setup;
   return (
     <div
@@ -110,6 +125,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           key={grant.email}
           initial={organization}
           saved={saved}
+          initialResearch={research}
+          initialBriefs={briefs}
           configured={!!process.env.CODEX_API_KEY}
           email={grant.email}
           accounts={deals}
