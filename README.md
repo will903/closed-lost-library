@@ -33,6 +33,7 @@ Stop the server with Ctrl+C. To return, run `npm run dev` from the same `web` fo
 - **Import Clay research** accepts fictional CSVs up to 1 MB and 200 rows. Choose the company and research columns, check matches and confirm. Each import adds rows across the matched account’s opportunities. Research stays local through reloads and sync.
 - **Deal brief → Upload brief** accepts fictional UTF-8 HTML or plain text up to 250 KB. Review the cleaned preview before attaching it. One attachment per opportunity survives sync. Replace or remove it in the same section. Only the filename, upload time and cleaned content are kept. Scripts, images, styles and unsupported links are removed. Uploaded text is searchable and excluded from AI drafts.
 - **Sync library** replaces the simulated CRM snapshots. Local organization, notes and reviewed drafts survive. **Refresh deal** and **Refresh selected deals** simulate separate evidence checks. Those checks and review flags reset on reload.
+- **Company contacts** shows when contacts were last synced. **Sync now** there does the same as **Sync library** and keeps the account open. Sync again before contacting anyone, because a new opt-out can take a few minutes to appear.
 
 ## Local data and reset
 

@@ -133,6 +133,25 @@ export async function checkLibrary(context, origin, file, width, captures) {
     await page.locator(".search").fill("");
     await account("Harbor Lane");
     await page.waitForURL("**/?deal=110");
+    const synced = session().synced;
+    await click("Sync now");
+    await page
+      .locator("#toast")
+      .filter({ hasText: "Library synced" })
+      .waitFor();
+    assert.ok(session().synced > synced);
+    const stamp = new Date(session().synced).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+    await page
+      .getByText("Contacts last synced " + stamp + ".", { exact: true })
+      .waitFor();
+    await page.waitForURL("**/?deal=110");
+    await page.locator("#card-3").scrollIntoViewIfNeeded();
+    await shot("contacts");
     await click("Compare evidence");
     assert.match(await dialog.innerText(), /Ines Halloran/);
     await shot("evidence");

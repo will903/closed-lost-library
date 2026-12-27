@@ -1644,6 +1644,9 @@ textarea {
   .contact-record > * {
     min-width: 0;
   }
+  .contact-freshness .inline {
+    display: block;
+  }
 }
 .detail,
 .account,

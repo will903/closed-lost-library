@@ -434,6 +434,8 @@ export default function Library({
               refreshing={pending.includes(current.id)}
               busy={busy}
               refresh={refresh}
+              sync={sync}
+              syncing={syncing}
             />
           </DraftScope>
         )}

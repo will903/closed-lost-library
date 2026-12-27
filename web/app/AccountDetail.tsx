@@ -45,7 +45,11 @@ export default function AccountDetail({
   busy,
   refreshing,
   refresh,
+  sync,
+  syncing,
 }: Controls & {
+  sync: () => void;
+  syncing: boolean;
   choices: Synced[];
   upload?: BriefControls;
   research?: import("../lib/clay").Research[];
@@ -85,6 +89,16 @@ export default function AccountDetail({
     <button className="inline" onClick={() => show("compare")}>
       {conflict ? "Compare evidence" : "View evidence"}
     </button>
+  );
+  // Opt-outs reach HubSpot's API minutes after the change, so a recent sync can miss one.
+  const freshness = people.length > 0 && d.checked && (
+    <div className="canvas-reconciliation contact-freshness">
+      <b>Contacts last synced {d.checked}.</b> A new opt-out can take a few
+      minutes to appear. Sync again before contacting anyone.{" "}
+      <button className="inline" disabled={syncing} onClick={sync}>
+        {syncing ? "Syncing…" : "Sync now"}
+      </button>
+    </div>
   );
   function jump(index: number) {
     setClosed(closed.filter((i) => i !== index));
@@ -364,6 +378,7 @@ export default function AccountDetail({
           " · one entry per person",
         <>
           {!people.length && <p>No verified contact records.</p>}
+          {freshness}
           <p className="contact-intro">
             People associated with {d.name} during the evaluation and in later
             research.
